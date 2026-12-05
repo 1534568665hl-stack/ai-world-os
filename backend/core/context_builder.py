@@ -6,6 +6,7 @@ from backend.core.memory_manager import MemoryManager
 from backend.core.relation_manager import RelationManager
 from backend.core.relation_updater import RelationUpdater
 from backend.core.event_memory import EventMemoryManager
+from backend.core.world_event_manager import WorldEventManager
 from backend.core.schedule_manager import ScheduleManager
 
 
@@ -28,6 +29,7 @@ class ContextBuilder:
         self.relation_manager = RelationManager()
         self.relation_updater = RelationUpdater()
         self.event_memory_manager = EventMemoryManager()
+        self.world_event_manager = WorldEventManager()
         self.schedule_manager = ScheduleManager()
 
     def _format_world_time(self, world_time):
@@ -163,34 +165,29 @@ class ContextBuilder:
         )
 
 
-        memory_context = {
-
-            "conversation":
-                conversation_memory,
-
-            "long_term":
-                []
-
-        }
-
-
-        # 如果当前存在NPC，则读取NPC记忆
-
         active_npc = user_context.get(
             "active_npc",
             []
-        )
+        ) or []
 
+        memory_context = {
+            "conversation": conversation_memory,
+            "long_term": [],
+            "player_long_term": self.memory_manager.load_entity_memory("player"),
+            "npc_long_term": [],
+        }
 
-        if active_npc:
-
-            npc_id = active_npc[0]
-
-            memory_context["long_term"] = (
-                self.memory_manager.load_entity_memory(
-                    npc_id
-                )
-            )
+        # Keep the legacy first-NPC field while exposing each NPC's memories
+        # with its entity ID so PromptBuilder can attribute them correctly.
+        for index, npc_id in enumerate(active_npc):
+            npc_memories = self.memory_manager.load_entity_memory(npc_id)
+            if index == 0:
+                memory_context["long_term"] = npc_memories
+            for npc_memory in npc_memories:
+                memory_context["npc_long_term"].append({
+                    "entity_id": npc_id,
+                    "memory": npc_memory,
+                })
 
         default_relation_records = self.relation_manager.get_relations(
             location_id=user_context.get("current_location", ""),
@@ -222,7 +219,19 @@ class ContextBuilder:
         else:
             relations = relation_records
 
-        recent_events = self.event_memory_manager.get_recent_events(10)
+        recent_events = (
+            self.event_memory_manager.get_recent_events(10)
+            + self.world_event_manager.get_recent_events(10)
+        )
+        recent_events.sort(
+            key=lambda event: (
+                event.get("world_time")
+                or event.get("time")
+                or event.get("date")
+                or ""
+            )
+        )
+        recent_events = recent_events[-10:]
 
         npc_states = [
             self.schedule_manager.get_current_state(
