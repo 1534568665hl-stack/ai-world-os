@@ -49,59 +49,7 @@ from backend.core.world_runtime import WorldRuntime
 
 from backend.core.world_controller import WorldController
 from backend.core.runtime_response import RuntimeResponse
-
-
-class _RetrieverContextBuilder:
-    """
-    保持 Retriever 接入 Controller 流程
-    """
-
-    def __init__(
-        self,
-        context_builder,
-        retriever,
-        world_state
-    ):
-        self.context_builder = context_builder
-        self.retriever = retriever
-        self.world_state = world_state
-
-
-    def build(
-        self,
-        user_context,
-        retrieved_data
-    ):
-
-        merged_context = dict(user_context)
-
-        if not merged_context.get("current_location"):
-            merged_context["current_location"] = (
-                self.world_state.get(
-                    "location",
-                    ""
-                )
-            )
-
-        if not merged_context.get("active_npc"):
-            merged_context["active_npc"] = (
-                self.world_state.get(
-                    "active_npc",
-                    []
-                )
-            )
-
-
-        retrieved = self.retriever.retrieve(
-            merged_context
-        )
-
-
-        return self.context_builder.build(
-            user_context=merged_context,
-            retrieved_data=retrieved
-        )
-
+from backend.core.runtime_factory import build_world_controller
 
 
 def _build_controller(
@@ -114,45 +62,16 @@ def _build_controller(
     time_manager,
     world_event_manager
 ):
-
-    world_state = state_manager.load()
-
-
-    player_action = PlayerActionProcessor(
-        event_detector=event_detector
-    )
-
-
-    world_runtime = WorldRuntime(
-        npc_ids=world_state.get(
-            "active_npc",
-            []
-        ),
-        time_manager=time_manager,
-        world_event_manager=world_event_manager
-    )
-
-
-    player_runtime = PlayerRuntime(
-        player_action_processor=player_action,
+    return build_world_controller(
+        retriever=retriever,
+        context_builder=context_builder,
+        prompt_builder=prompt_builder,
+        state_manager=state_manager,
+        event_detector=event_detector,
         relation_updater=relation_updater,
-        world_runtime=world_runtime
+        time_manager=time_manager,
+        world_event_manager=world_event_manager,
     )
-
-
-    controller_context_builder = _RetrieverContextBuilder(
-        context_builder,
-        retriever,
-        world_state
-    )
-
-
-    return WorldController(
-        player_runtime=player_runtime,
-        context_builder=controller_context_builder,
-        prompt_builder=prompt_builder
-    )
-
 
 
 def main():
