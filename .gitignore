@@ -48,3 +48,8 @@ embeddings/*
 !cache/.gitkeep
 !temp/.gitkeep
 !embeddings/.gitkeep
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
