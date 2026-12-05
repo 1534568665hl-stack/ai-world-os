@@ -60,7 +60,7 @@ class NPCEventGeneratorTest(unittest.TestCase):
         self.assertEqual(events[0]["event_type"], "daily")
         self.assertEqual(events[0]["activity"], "work")
         self.assertEqual(events[0]["location"], "L_Warm_Corner")
-        self.assertEqual(events[0]["description"], "娌搏姝ｅ湪鍜栧暋搴楀伐浣?)
+        self.assertEqual(events[0]["description"], "沫沫正在暖阳角落咖啡店工作)
 
     def test_does_not_generate_duplicate_event(self):
         state = {
