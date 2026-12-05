@@ -77,6 +77,25 @@ class NPCEventGeneratorTest(unittest.TestCase):
         changed_state["location"] = "catnip_apt_302"
         self.assertIsNotNone(self.generator.generate_event(changed_state))
 
+    def test_same_activity_can_be_recorded_on_a_new_world_day(self):
+        state = {
+            "npc_id": "N_Momo",
+            "activity": "work",
+            "location": "L_Warm_Corner",
+        }
+        first = self.generator.generate_event(
+            state,
+            {"world_time": "2026-08-09T09:30:00"},
+        )
+        next_day = self.generator.generate_event(
+            state,
+            {"world_time": "2026-08-10T09:30:00"},
+        )
+
+        self.assertEqual(first["date"], "2026-08-09")
+        self.assertEqual(next_day["date"], "2026-08-10")
+        self.assertEqual(next_day["world_time"], "2026-08-10T09:30:00")
+
     def test_empty_runtime_state_is_ignored(self):
         self.assertEqual(
             self.generator.generate([
