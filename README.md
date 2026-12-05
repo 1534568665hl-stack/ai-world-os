@@ -216,14 +216,15 @@ world/npc/<npc>/schedule.json
 
 ## 安装与运行
 
-建议从项目根目录执行命令：
+建议使用 Python 3.9+，从项目根目录执行：
 
 ```bash
-python -m pip install requests python-dotenv
+python -m pip install -r requirements.txt
+cp .env.example .env
 python -m backend.main
 ```
 
-仓库当前未提供 `requirements.txt`，因此依赖按运行环境自行安装。若只运行不触发 LLM 的单元测试，可直接执行下方测试命令。
+编辑本地 `.env`，填写自己的 API Key、兼容接口地址和模型名称。不要提交 `.env` 或任何真实凭据。
 
 主程序依赖项目根目录下的 `world/` 和 `memory/`，从其他目录启动可能导致相对路径无法正确定位，因此请在仓库根目录运行。
 
@@ -257,7 +258,7 @@ PY_COMPILE_OK
 - 当前 ScheduleManager 已支持读取和解析日程，但具体 NPC 是否有日程取决于世界目录中是否存在对应 `schedule.json`。
 - 关系和事件已经持久化，但尚未实现更复杂的衰减、冲突解决和多玩家隔离策略。
 - Retriever 当前是结构化过滤器，向量检索、数据库存储和更复杂的记忆召回仍可独立扩展。
-- `backend/main.py` 是当前主要的终端入口；API 入口仍属于早期接口，需结合部署环境补齐依赖与校验。
+- `backend/main.py` 与 `backend/api.py` 共用同一套世界控制器组装流程；API 仍需在生产部署前补充身份认证、请求限流和会话隔离。
 
 后续扩展应优先保持现有数据结构、实体 ID 和模块 API 兼容，避免为了单个功能重写主运行链路。
 
@@ -267,4 +268,23 @@ PY_COMPILE_OK
 2. 所有 NPC、地点和物品优先使用真实实体 ID。
 3. 底层状态检测采用确定性规则，不依赖 LLM。
 4. 上下文统一由 `ContextBuilder` 组装，再由 `PromptBuilder` 渲染。
-5. 新功能采用独立模块和最小接入，保持 Python 3.6 兼容。
+5. 新功能采用独立模块和最小接入；当前项目运行环境以 Python 3.9+ 为目标。
+
+
+## HTTP API
+
+安装依赖并配置本地 `.env` 后，可启动 API 服务：
+
+```bash
+python -m uvicorn backend.api:app --host 127.0.0.1 --port 8000
+```
+
+- `GET /`：返回服务状态和已加载实体数量。
+- `POST /chat`：接收 `{"message":"你好" }`，通过与终端入口相同的世界运行时生成回复。
+- 请求消息长度限制为 1–12000 个字符；LLM 服务异常时返回 HTTP 502。
+
+API 当前使用本地文件保存世界时间、关系、对话和事件。它尚未提供多用户会话隔离或身份认证，不应直接暴露到公网。
+
+## 安全提醒
+
+如果 API Key 曾经提交到 Git，即使现在已删除文件，也应立即在对应服务商后台撤销旧 Key 并创建新 Key。删除当前文件不会自动清除 Git 历史。
