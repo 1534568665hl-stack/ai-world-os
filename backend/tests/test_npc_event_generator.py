@@ -40,7 +40,7 @@ class NPCEventGeneratorTest(unittest.TestCase):
         self.schedule_manager = ScheduleManager(self.project_root)
         self.npc_state_manager = NPCStateManager(
             time_manager=self.time_manager,
-            schedule_manager=self.schedule_manager
+            schedule_manager=self.schedule_manager,
         )
         self.generator = NPCEventGenerator()
 
@@ -49,10 +49,7 @@ class NPCEventGeneratorTest(unittest.TestCase):
 
     def test_generates_daily_event_from_runtime_state(self):
         world_time = self.time_manager.get_current_time()
-        npc_states = self.npc_state_manager.get_states(
-            ["N_Momo"],
-            world_time
-        )
+        npc_states = self.npc_state_manager.get_states(["N_Momo"], world_time)
 
         events = self.generator.generate(npc_states, world_time)
         self.assertEqual(len(events), 1)
@@ -60,7 +57,11 @@ class NPCEventGeneratorTest(unittest.TestCase):
         self.assertEqual(events[0]["event_type"], "daily")
         self.assertEqual(events[0]["activity"], "work")
         self.assertEqual(events[0]["location"], "L_Warm_Corner")
-        self.assertEqual(events[0]["description"], "沫沫正在暖阳角落咖啡店工作)
+        self.assertEqual(
+            events[0]["description"],
+            "沫沫正在暖阳角落咖啡店工作",
+        )
+        self.assertEqual(events[0]["date"], "2026-08-09")
 
     def test_does_not_generate_duplicate_event(self):
         state = {
@@ -68,7 +69,6 @@ class NPCEventGeneratorTest(unittest.TestCase):
             "activity": "work",
             "location": "L_Warm_Corner",
         }
-
         self.assertIsNotNone(self.generator.generate_event(state))
         self.assertIsNone(self.generator.generate_event(state))
 
@@ -98,14 +98,12 @@ class NPCEventGeneratorTest(unittest.TestCase):
 
     def test_empty_runtime_state_is_ignored(self):
         self.assertEqual(
-            self.generator.generate([
-                {
-                    "npc_id": "N_Momo",
-                    "activity": "",
-                    "location": "",
-                }
-            ]),
-            []
+            self.generator.generate([{
+                "npc_id": "N_Momo",
+                "activity": "",
+                "location": "",
+            }]),
+            [],
         )
         print("NPC_EVENT_GENERATOR_OK")
 
