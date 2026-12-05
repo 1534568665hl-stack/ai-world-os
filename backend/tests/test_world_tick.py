@@ -68,7 +68,7 @@ class WorldTickEngineTest(unittest.TestCase):
         self.assertEqual(result["events"][0]["event_type"], "daily")
         self.assertEqual(
             result["events"][0]["description"],
-            "娌搏姝ｅ湪鍜栧暋搴楀伐浣?
+            "沫沫正在暖阳角落咖啡店工作
         )
         self.assertEqual(len(self.world_event_manager.load_events()), 1)
 
