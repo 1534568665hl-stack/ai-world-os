@@ -1,4 +1,3 @@
-import json
 import os
 import shutil
 import tempfile
@@ -17,8 +16,9 @@ class WorldEventManagerTest(unittest.TestCase):
             "event_type": "daily",
             "activity": "work",
             "location": "L_Warm_Corner",
-            "description": "娌搏姝ｅ湪鍜栧暋搴楀伐浣?,
+            "description": "沫沫正在暖阳角落咖啡店工作",
             "date": "2026-08-09",
+            "world_time": "2026-08-09T09:30:00",
         }
 
     def tearDown(self):
@@ -33,6 +33,7 @@ class WorldEventManagerTest(unittest.TestCase):
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["npc_id"], "N_Momo")
         self.assertEqual(events[0]["date"], "2026-08-09")
+        self.assertEqual(events[0]["world_time"], "2026-08-09T09:30:00")
 
     def test_duplicate_event_is_not_saved(self):
         self.assertIsNotNone(self.manager.save_event(self.event))
@@ -41,6 +42,7 @@ class WorldEventManagerTest(unittest.TestCase):
 
         next_day = dict(self.event)
         next_day["date"] = "2026-08-10"
+        next_day["world_time"] = "2026-08-10T09:30:00"
         self.assertIsNotNone(self.manager.save_event(next_day))
         self.assertEqual(len(self.manager.load_events()), 2)
 

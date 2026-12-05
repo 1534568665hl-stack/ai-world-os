@@ -2,19 +2,20 @@ class NPCEventGenerator:
     """Generate deterministic daily events from NPC runtime states."""
 
     NPC_NAMES = {
-        "N_Momo": "娌搏",
+        "N_Momo": "沫沫",
     }
 
     LOCATION_NAMES = {
-        "L_Warm_Corner": "鍜栧暋搴?,
+        "L_Warm_Corner": "暖阳角落咖啡店",
+        "catnip_apt_302": "猫薄荷公寓302室",
     }
 
     ACTIVITY_TEXT = {
-        "work": "姝ｅ湪{location}宸ヤ綔",
-        "rest": "姝ｅ湪{location}浼戞伅",
-        "sleep": "姝ｅ湪{location}鐫¤",
-        "eat": "姝ｅ湪{location}鐢ㄩ",
-        "shop": "姝ｅ湪{location}璐墿",
+        "work": "正在{location}工作",
+        "rest": "正在{location}休息",
+        "sleep": "正在{location}睡觉",
+        "eat": "正在{location}用餐",
+        "shop": "正在{location}购物",
     }
 
     def __init__(self):
@@ -44,21 +45,18 @@ class NPCEventGenerator:
         activity = state.get("activity", "")
         location_id = state.get("location", "")
         npc_name = self.NPC_NAMES.get(npc_id, npc_id)
-        location_name = self.LOCATION_NAMES.get(
-            location_id,
-            location_id
-        )
+        location_name = self.LOCATION_NAMES.get(location_id, location_id)
         template = self.ACTIVITY_TEXT.get(
             activity,
-            "姝ｅ湪{location}{activity}"
+            "正在{location}{activity}",
         )
-        return npc_name + template.format(
-            location=location_name,
-            activity=activity
+        return "{}{}".format(
+            npc_name,
+            template.format(location=location_name, activity=activity),
         )
 
     def generate_event(self, npc_state, world_time=None):
-        """Generate one daily event, or return None for empty/duplicate state."""
+        """Generate one event unless the state is empty or unchanged."""
         state = npc_state or {}
         npc_id = state.get("npc_id", "")
         activity = state.get("activity", "")
@@ -71,7 +69,7 @@ class NPCEventGenerator:
             return None
 
         self._last_signatures[npc_id] = signature
-        return {
+        event = {
             "npc_id": npc_id,
             "event_type": "daily",
             "activity": activity,
@@ -79,8 +77,15 @@ class NPCEventGenerator:
             "description": self._description(state),
         }
 
+        world_time_value = self._world_time_value(world_time)
+        if world_time_value:
+            event["world_time"] = world_time_value
+            event["date"] = self._date_key(world_time)
+
+        return event
+
     def generate(self, npc_states, world_time=None):
-        """Generate non-duplicate daily events for all NPC runtime states."""
+        """Generate non-duplicate events for all supplied NPC states."""
         events = []
         for npc_state in npc_states or []:
             event = self.generate_event(npc_state, world_time)

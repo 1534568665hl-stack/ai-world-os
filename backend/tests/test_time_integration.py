@@ -61,16 +61,19 @@ class TimeIntegrationTest(unittest.TestCase):
         self.assertIn("2026-08-07", prompt)
         self.assertIn("NPC行为必须符合当前世界时间", prompt)
 
-        main_path = os.path.join(
-            os.path.dirname(__file__),
-            "..",
-            "main.py"
+        core_dir = os.path.abspath(
+            os.path.join(os.path.dirname(__file__), "..", "core")
         )
-        repository_main_path = os.path.abspath(main_path)
-        with open(repository_main_path, "r", encoding="utf-8") as file:
-            main_source = file.read()
-        self.assertIn("from backend.core.time_manager import TimeManager", main_source)
-        self.assertIn("time_manager.advance", main_source)
+        with open(os.path.join(core_dir, "world_tick.py"), "r", encoding="utf-8") as file:
+            tick_source = file.read()
+        with open(os.path.join(core_dir, "world_runtime.py"), "r", encoding="utf-8") as file:
+            runtime_source = file.read()
+        with open(os.path.join(core_dir, "player_runtime.py"), "r", encoding="utf-8") as file:
+            player_source = file.read()
+
+        self.assertIn("self.time_manager.advance(minutes)", tick_source)
+        self.assertIn("self.world_tick_engine.tick(minutes)", runtime_source)
+        self.assertIn("self.world_runtime.advance", player_source)
         print("TIME_CONTEXT_OK")
 
 
