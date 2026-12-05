@@ -216,7 +216,7 @@ world/npc/<npc>/schedule.json
 
 ## 安装与运行
 
-建议使用 Python 3.9+，从项目根目录执行：
+建议使用 Python 3.10+，从项目根目录执行：
 
 ```bash
 python -m pip install -r requirements.txt
