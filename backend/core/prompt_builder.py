@@ -389,7 +389,7 @@ class PromptBuilder:
             prompt_sections.append("（暂无近期对话记录）")
 
         if player_long_term:
-            prompt_sections.append("\\n## 玩家长期记忆")
+            prompt_sections.append("\n## 玩家长期记忆")
             for idx, mem in enumerate(player_long_term, 1):
                 prompt_sections.append(
                     "{}. {}".format(
@@ -399,7 +399,7 @@ class PromptBuilder:
                 )
 
         if npc_long_term:
-            prompt_sections.append("\\n## NPC长期记忆")
+            prompt_sections.append("\n## NPC长期记忆")
             for idx, entry in enumerate(npc_long_term, 1):
                 if isinstance(entry, dict) and "memory" in entry:
                     entity_id = entry.get("entity_id", "unknown")
