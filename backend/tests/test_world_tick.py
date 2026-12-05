@@ -24,14 +24,12 @@ class WorldTickEngineTest(unittest.TestCase):
 
         with open(os.path.join(npc_dir, "schedule.json"), "w", encoding="utf-8") as file:
             json.dump({
-                "schedule": [
-                    {
-                        "start": "10:00",
-                        "end": "12:00",
-                        "activity": "work",
-                        "location": "L_Warm_Corner",
-                    }
-                ]
+                "schedule": [{
+                    "start": "10:00",
+                    "end": "12:00",
+                    "activity": "work",
+                    "location": "L_Warm_Corner",
+                }]
             }, file)
 
         self.time_manager = TimeManager(self.project_root)
@@ -42,7 +40,7 @@ class WorldTickEngineTest(unittest.TestCase):
         self.schedule_manager = ScheduleManager(self.project_root)
         self.npc_state_manager = NPCStateManager(
             time_manager=self.time_manager,
-            schedule_manager=self.schedule_manager
+            schedule_manager=self.schedule_manager,
         )
         self.world_event_manager = WorldEventManager(self.project_root)
         self.engine = WorldTickEngine(
@@ -50,7 +48,7 @@ class WorldTickEngineTest(unittest.TestCase):
             time_manager=self.time_manager,
             npc_state_manager=self.npc_state_manager,
             npc_event_generator=NPCEventGenerator(),
-            world_event_manager=self.world_event_manager
+            world_event_manager=self.world_event_manager,
         )
 
     def tearDown(self):
@@ -61,15 +59,16 @@ class WorldTickEngineTest(unittest.TestCase):
 
         self.assertEqual(
             result["time"]["world_time"],
-            "2026-08-09T10:00:00"
+            "2026-08-09T10:00:00",
         )
         self.assertEqual(result["npc_states"][0]["npc_id"], "N_Momo")
         self.assertEqual(result["npc_states"][0]["activity"], "work")
         self.assertEqual(result["events"][0]["event_type"], "daily")
         self.assertEqual(
             result["events"][0]["description"],
-            "沫沫正在暖阳角落咖啡店工作
+            "沫沫正在暖阳角落咖啡店工作",
         )
+
         saved_events = self.world_event_manager.load_events()
         self.assertEqual(len(saved_events), 1)
         self.assertEqual(saved_events[0]["date"], "2026-08-09")
