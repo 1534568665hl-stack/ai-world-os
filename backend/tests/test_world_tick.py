@@ -70,7 +70,10 @@ class WorldTickEngineTest(unittest.TestCase):
             result["events"][0]["description"],
             "沫沫正在暖阳角落咖啡店工作
         )
-        self.assertEqual(len(self.world_event_manager.load_events()), 1)
+        saved_events = self.world_event_manager.load_events()
+        self.assertEqual(len(saved_events), 1)
+        self.assertEqual(saved_events[0]["date"], "2026-08-09")
+        self.assertEqual(saved_events[0]["world_time"], "2026-08-09T10:00:00")
 
     def test_same_state_does_not_save_duplicate_event(self):
         first = self.engine.tick(minutes=10)
