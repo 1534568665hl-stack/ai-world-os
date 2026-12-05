@@ -23,14 +23,12 @@ class NPCStateManagerTest(unittest.TestCase):
 
         with open(os.path.join(npc_dir, "schedule.json"), "w", encoding="utf-8") as file:
             json.dump({
-                "schedule": [
-                    {
-                        "start": "08:00",
-                        "end": "12:00",
-                        "activity": "work",
-                        "location": "L_Warm_Corner",
-                    }
-                ]
+                "schedule": [{
+                    "start": "08:00",
+                    "end": "12:00",
+                    "activity": "work",
+                    "location": "L_Warm_Corner",
+                }]
             }, file)
 
         self.time_manager = TimeManager(self.project_root)
@@ -41,7 +39,7 @@ class NPCStateManagerTest(unittest.TestCase):
         self.schedule_manager = ScheduleManager(self.project_root)
         self.manager = NPCStateManager(
             time_manager=self.time_manager,
-            schedule_manager=self.schedule_manager
+            schedule_manager=self.schedule_manager,
         )
 
     def tearDown(self):
@@ -54,11 +52,9 @@ class NPCStateManagerTest(unittest.TestCase):
         self.assertEqual(state["activity"], "work")
         self.assertTrue(state["updated_at"])
 
-    def test_context_contains_npc_states(self):
+    def test_context_contains_npc_state(self):
         context_builder = ContextBuilder()
         context_builder.schedule_manager = self.schedule_manager
-        context_builder.npc_state_manager = self.manager
-
         context = context_builder.build(
             {
                 "message": "hello",
@@ -66,16 +62,15 @@ class NPCStateManagerTest(unittest.TestCase):
                 "active_npc": ["N_Momo"],
                 "world_time": self.time_manager.get_current_time(),
             },
-            {"location": [], "npc": [], "item": [], "rule": []}
+            {"location": [], "npc": [], "item": [], "rule": []},
         )
 
-        self.assertEqual(len(context["npc_states"]), 1)
-        self.assertEqual(context["npc_states"][0]["activity"], "work")
+        self.assertEqual(context["npc_state"]["activity"], "work")
+        self.assertEqual(context["npc_state"]["location"], "L_Warm_Corner")
 
     def test_prompt_contains_runtime_state(self):
         context_builder = ContextBuilder()
         context_builder.schedule_manager = self.schedule_manager
-        context_builder.npc_state_manager = self.manager
         context = context_builder.build(
             {
                 "message": "hello",
@@ -83,11 +78,11 @@ class NPCStateManagerTest(unittest.TestCase):
                 "active_npc": ["N_Momo"],
                 "world_time": self.time_manager.get_current_time(),
             },
-            {"location": [], "npc": [], "item": [], "rule": []}
+            {"location": [], "npc": [], "item": [], "rule": []},
         )
 
         prompt = PromptBuilder().build(context)
-        self.assertIn("NPC瀹炴椂鐘舵€?, prompt)
+        self.assertIn("NPC当前状态", prompt)
         self.assertIn("L_Warm_Corner", prompt)
         self.assertIn("work", prompt)
         print("NPC_STATE_OK")
