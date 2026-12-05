@@ -34,20 +34,14 @@ from backend.core.memory_manager import MemoryManager
 from backend.core.memory_extractor import MemoryExtractor
 
 from backend.core.state_manager import StateManager
-from backend.core.state_updater import StateUpdater
 
 from backend.core.event_detector import EventDetector
 from backend.core.relation_updater import RelationUpdater
-from backend.core.event_memory import EventMemoryManager
 
 from backend.core.time_manager import TimeManager
 from backend.core.world_event_manager import WorldEventManager
 
-from backend.core.player_action import PlayerActionProcessor
-from backend.core.player_runtime import PlayerRuntime
-from backend.core.world_runtime import WorldRuntime
 
-from backend.core.world_controller import WorldController
 from backend.core.runtime_response import RuntimeResponse
 from backend.core.runtime_factory import build_world_controller
 
@@ -130,13 +124,9 @@ def main():
 
     state_manager = StateManager()
 
-    state_updater = StateUpdater()
-
     event_detector = EventDetector()
 
     relation_updater = RelationUpdater()
-
-    event_memory_manager = EventMemoryManager()
 
 
     time_manager = TimeManager()
@@ -161,10 +151,6 @@ def main():
         time_manager=time_manager,
         world_event_manager=world_event_manager
     )
-
-
-    _ = state_updater
-    _ = event_memory_manager
 
 
 
