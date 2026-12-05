@@ -1,283 +1,134 @@
+# -*- coding: utf-8 -*-
+
+import logging
 import os
 import sys
-from datetime import datetime
 
-from fastapi import FastAPI
-from pydantic import BaseModel
-
-
-# ==================================
-# Python路径修正
-# ==================================
-
-PROJECT_ROOT = os.path.dirname(
-    os.path.dirname(
-        os.path.abspath(__file__)
-    )
-)
-
-sys.path.append(PROJECT_ROOT)
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
 
 
-# ==================================
-# 导入核心模块
-# ==================================
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 
-from backend.core.world_loader import WorldLoader
-from backend.core.retriever import Retriever
 from backend.core.context_builder import ContextBuilder
+from backend.core.event_detector import EventDetector
+from backend.core.llm.client import LLMClient
+from backend.core.memory_extractor import MemoryExtractor
+from backend.core.memory_manager import MemoryManager
 from backend.core.prompt_builder import PromptBuilder
-from backend.llm.client import LLMClient
+from backend.core.relation_updater import RelationUpdater
+from backend.core.retriever import Retriever
+from backend.core.runtime_factory import build_world_controller
+from backend.core.state_manager import StateManager
+from backend.core.time_manager import TimeManager
+from backend.core.world_event_manager import WorldEventManager
+from backend.core.world_loader import WorldLoader
 
 
-
-# ==================================
-# 创建API服务
-# ==================================
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="AI World OS API",
     description="AI World OS 世界交互后端",
-    version="0.1.0"
+    version="0.2.0",
 )
 
-
-
-# ==================================
-# 初始化世界系统
-# ==================================
-
-print("====== AI World OS Starting ======")
-
-
-WORLD_PATH = os.path.join(
-    PROJECT_ROOT,
-    "world"
-)
-
-
-print("[System] Loading world data...")
-
-
-loader = WorldLoader(
-    world_base_path=WORLD_PATH
-)
-
-
-entities = loader.load_all()
-
-
-print(
-    f"[System] Loaded {len(entities)} entities"
-)
-
-
-
-# 初始化核心模块
-
-retriever = Retriever(
-    entities
-)
-
-
-context_builder = ContextBuilder()
-
-
-prompt_builder = PromptBuilder()
-
-
-llm_client = LLMClient()
-
-
-
-print("[System] AI World OS Ready")
-
-
-
-# ==================================
-# 数据模型
-# ==================================
 
 class ChatRequest(BaseModel):
-
-    message: str
-
+    message: str = Field(..., min_length=1, max_length=12000)
 
 
 class ChatResponse(BaseModel):
-
     response: str
 
 
+def _build_application():
+    world_path = os.path.join(PROJECT_ROOT, "world")
+    if not os.path.isdir(world_path):
+        raise RuntimeError("World data directory is missing")
 
-# ==================================
-# 首页检测
-# ==================================
+    entities = WorldLoader(world_base_path=world_path).load_all()
+    retriever = Retriever(entities=entities)
+    context_builder = ContextBuilder()
+    prompt_builder = PromptBuilder()
+    llm_client = LLMClient()
+    memory_manager = MemoryManager()
+    memory_extractor = MemoryExtractor()
+
+    state_manager = StateManager()
+    event_detector = EventDetector()
+    relation_updater = RelationUpdater()
+    time_manager = TimeManager()
+    time_manager.load()
+    world_event_manager = WorldEventManager()
+
+    controller = build_world_controller(
+        retriever=retriever,
+        context_builder=context_builder,
+        prompt_builder=prompt_builder,
+        state_manager=state_manager,
+        event_detector=event_detector,
+        relation_updater=relation_updater,
+        time_manager=time_manager,
+        world_event_manager=world_event_manager,
+    )
+    return {
+        "controller": controller,
+        "llm_client": llm_client,
+        "memory_manager": memory_manager,
+        "memory_extractor": memory_extractor,
+        "entity_count": len(entities),
+    }
+
+
+_services = _build_application()
+
 
 @app.get("/")
 def index():
-
     return {
-
-        "name":
-        "AI World OS",
-
-        "status":
-        "running",
-
-        "version":
-        "0.1.0",
-
-        "entities":
-        len(entities)
-
+        "name": "AI World OS",
+        "status": "running",
+        "version": "0.2.0",
+        "entities": _services["entity_count"],
     }
 
 
+@app.post("/chat", response_model=ChatResponse)
+def chat(request: ChatRequest):
+    user_message = request.message.strip()
+    if not user_message:
+        raise HTTPException(status_code=422, detail="message cannot be blank")
 
-# ==================================
-# 核心聊天接口
-# ==================================
+    memory_manager = _services["memory_manager"]
+    memory_manager.add_message("user", user_message)
 
-@app.post(
-    "/chat",
-    response_model=ChatResponse
-)
-def chat(
-    request: ChatRequest
-):
-
-    user_message = request.message
-
-
-    print(
-        "[User]",
-        user_message
-    )
-
-
-    # ------------------------------
-    # 1. Runtime状态
-    # ------------------------------
-
-    user_context = {
-
-        "message":
-        user_message,
-
-
-        "time":
-        datetime.now()
-        .strftime(
-            "%Y-%m-%d %H:%M"
+    controller_result = _services["controller"].process(user_message)
+    response = _services["llm_client"].generate_response(
+        prompt=controller_result.get("prompt", ""),
+        system_instruction=(
+            "你是 AI World OS 的世界运行核心。\n"
+            "根据世界数据、NPC资料、地点信息、规则和记忆生成连续世界。\n"
+            "只能使用提供的数据；NPC必须符合已有设定；保持沉浸式世界模拟。"
         ),
-
-
-        # 第一版固定测试场景
-        "current_location":
-        "L_Warm_Corner",
-
-
-        "active_npc":
-        [
-            "N_Momo"
-        ]
-
-    }
-
-
-
-    # ------------------------------
-    # 2. Retriever检索
-    # ------------------------------
-
-    print(
-        "[Pipeline] Retrieving..."
     )
 
+    if not response or response.startswith("Error:"):
+        logger.error("LLM response generation failed")
+        raise HTTPException(
+            status_code=502,
+            detail="LLM generation failed; check the server configuration and logs.",
+        )
 
-    retrieved_data = retriever.retrieve(
-        user_context
-    )
+    memory_manager.add_message("assistant", response)
+    memories = _services["memory_extractor"].extract(user_message)
+    for memory in memories:
+        memory_manager.save_entity_memory(
+            "player",
+            memory["content"],
+            memory["importance"],
+        )
 
-
-
-    # ------------------------------
-    # 3. Context构建
-    # ------------------------------
-
-    print(
-        "[Pipeline] Building context..."
-    )
-
-
-    context = context_builder.build(
-
-        user_context,
-
-        retrieved_data
-
-    )
-
-
-
-    # ------------------------------
-    # 4. Prompt生成
-    # ------------------------------
-
-    print(
-        "[Pipeline] Building prompt..."
-    )
-
-
-    prompt = prompt_builder.build(
-        context
-    )
-
-
-
-    # ------------------------------
-    # 5. 调用LLM
-    # ------------------------------
-
-    print(
-        "[Pipeline] Calling LLM..."
-    )
-
-
-    response = llm_client.generate_response(
-
-        prompt=prompt,
-
-
-        system_instruction=
-        """
-你是 AI World OS 的世界运行核心。
-
-你的任务：
-
-1. 严格遵守世界设定。
-2. 保持NPC人格一致。
-3. 根据当前地点和角色状态生成自然互动。
-4. 不解释系统，不跳出世界。
-5. 让世界像真实生活一样运行。
-
-"""
-
-    )
-
-
-
-    print(
-        "[AI]",
-        response[:100]
-    )
-
-
-
-    return {
-
-        "response":
-        response
-
-    }
+    return {"response": response}
