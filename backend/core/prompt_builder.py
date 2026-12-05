@@ -365,72 +365,65 @@ class PromptBuilder:
             "conversation",
             []
         )
-
-
-        long_term_memory = memory.get(
-            "long_term",
+        player_long_term = memory.get(
+            "player_long_term",
             []
         )
-
-
+        npc_long_term = memory.get(
+            "npc_long_term",
+            memory.get("long_term", [])
+        )
 
         if conversation_memory:
-
-            prompt_sections.append(
-                "## 最近对话记录"
-            )
-
-
-            for idx, msg in enumerate(
-                conversation_memory[-10:],
-                1
-            ):
-
-                if isinstance(
-                    msg,
-                    dict
-                ):
-
+            prompt_sections.append("## 最近对话记录")
+            for idx, msg in enumerate(conversation_memory[-10:], 1):
+                if isinstance(msg, dict):
                     prompt_sections.append(
-                        f"{idx}. "
-                        f"{msg.get('role','unknown')}: "
-                        f"{msg.get('content','')}"
+                        "{}. {}: {}".format(
+                            idx,
+                            msg.get("role", "unknown"),
+                            msg.get("content", ""),
+                        )
                     )
-
         else:
+            prompt_sections.append("（暂无近期对话记录）")
 
-            prompt_sections.append(
-                "（暂无近期对话记录）"
-            )
-
-
-
-        if long_term_memory:
-
-            prompt_sections.append(
-                "\n## 长期记忆"
-            )
-
-
-            for idx, mem in enumerate(
-                long_term_memory,
-                1
-            ):
-
+        if player_long_term:
+            prompt_sections.append("\\n## 玩家长期记忆")
+            for idx, mem in enumerate(player_long_term, 1):
                 prompt_sections.append(
-                    f"{idx}. "
-                    f"{json.dumps(mem, ensure_ascii=False)}"
+                    "{}. {}".format(
+                        idx,
+                        json.dumps(mem, ensure_ascii=False),
+                    )
                 )
 
-        else:
+        if npc_long_term:
+            prompt_sections.append("\\n## NPC长期记忆")
+            for idx, entry in enumerate(npc_long_term, 1):
+                if isinstance(entry, dict) and "memory" in entry:
+                    entity_id = entry.get("entity_id", "unknown")
+                    memory_entry = entry.get("memory", {})
+                    prompt_sections.append(
+                        "{}. [{}] {}".format(
+                            idx,
+                            entity_id,
+                            json.dumps(memory_entry, ensure_ascii=False),
+                        )
+                    )
+                else:
+                    # Backward compatibility with older ContextBuilder output.
+                    prompt_sections.append(
+                        "{}. {}".format(
+                            idx,
+                            json.dumps(entry, ensure_ascii=False),
+                        )
+                    )
 
-            prompt_sections.append(
-                "（暂无长期记忆）"
-            )
-
+        if not player_long_term and not npc_long_term:
+            prompt_sections.append("（暂无长期记忆）")
 
         prompt_sections.append("")
-
 
 
         # ==================================================
